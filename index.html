@@ -212,7 +212,7 @@ refresh=async function(){
  if(dayOpen)requests.push({action:'calendar',day:$('day').value});
  const openPanels=admin?panelIds.filter(id=>$(id).open):[];
  if(openPanels.includes('trialPanel'))requests.push({action:'trialMembers'});
- if(openPanels.includes('availabilityPanel'))requests.push({action:'availabilityList'});
+ if(admin)requests.push({action:'availabilityList'});
  if(role==='trial'&&dayOpen)requests.push({action:'trialState'});
  try{
   await prefetchReads(requests);
@@ -221,21 +221,24 @@ refresh=async function(){
   else creditPackages=[];
   await renderMonth();
   if(dayOpen)await calendar();
-  for(const id of openPanels)await populateCoachPanel(id);
+  if(admin)await populateCoachPanel('availabilityPanel');
+  for(const id of openPanels)if(id!=='availabilityPanel')await populateCoachPanel(id);
  }finally{prefetched.clear();}
 };
+function queueCoachPanel(){
+ if(panelTimer!==null){clearTimeout(panelTimer);panelTimer=null;}
+ const id=panelIds.find(p=>$(p).open&&!coachLoaded.has(p));
+ if(!id||user?.role!=='trainer')return;
+ const load=()=>{
+  panelTimer=null;
+  if(user?.role!=='trainer'||!$(id).open||coachLoaded.has(id))return;
+  if(busy){panelTimer=setTimeout(load,100);return;}
+  task(async()=>{await populateCoachPanel(id);})();
+ };
+ panelTimer=setTimeout(load,0);
+}
 for(const id of panelIds){
- $(id).addEventListener('toggle',()=>{
-  if(panelTimer!==null){clearTimeout(panelTimer);panelTimer=null;}
-  if(!$(id).open||user?.role!=='trainer'||coachLoaded.has(id))return;
-  const load=()=>{
-   panelTimer=null;
-   if(!$(id).open||user?.role!=='trainer'||coachLoaded.has(id))return;
-   if(busy){panelTimer=setTimeout(load,100);return;}
-   task(async()=>{await populateCoachPanel(id);})();
-  };
-  panelTimer=setTimeout(load,0);
- });
+ $(id).addEventListener('toggle',queueCoachPanel);
 }
 const resetV13=reset;
 reset=function(){if(panelTimer!==null)clearTimeout(panelTimer);panelTimer=null;prefetched.clear();coachLoaded.clear();clients=[];creditPackages=[];for(const id of ['trialMembers','availList','clients','packageList','myCredits','upcoming','packageClient'])$(id).replaceChildren();for(const id of ['trialMeta','availabilityPanelMeta','clientsPanelMeta','packagesPanelMeta'])$(id).textContent='';resetV13();};
