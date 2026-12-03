@@ -105,9 +105,6 @@ calendar=async function(){
   }
  }
  if(admin){
-  eventRoot.append(el('h3','Opened availability','sessionHeading'));
-  if(!data.periods.length)eventRoot.append(el('p','No opened availability for this date.','small'));
-  for(const p of data.periods){const x=sessionCard(p.label||'Training availability',[['From',full(p.start)],['Until',full(p.end)]],'Open');if(p.end>Date.now())sessionAction(x,btn('Close this period',async()=>{if(confirm('Close this availability? Existing bookings remain.')){await api('removeAvailability',{id:p.id});await refresh();}},'danger'));eventRoot.append(x);}
   eventRoot.append(btn('Open availability for this date',async()=>{$('availDay').value=day;$('availEnd').value=day;$('availRepeat').value='once';availabilityPreview();$('dayDialog').close();$('availabilityPanel').open=true;$('availabilityPanelForm').open=true;$('availabilityHeading').scrollIntoView({behavior:'smooth',block:'start'});},'secondary'));
  }
  eventRoot.hidden=!eventRoot.childElementCount;
