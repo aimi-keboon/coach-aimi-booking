@@ -93,6 +93,9 @@ function syncAccess(){const r=$('role').value;$('accessTitle').textContent=r==='
 function homeAccess(){$('trialQuestions').hidden=false;$('accessHome').hidden=false;$('accessForm').hidden=true;$('pin').value='';notice();}
 for(const b of document.querySelectorAll('[data-role]'))b.onclick=()=>{if(busy)return;$('trialQuestions').hidden=false;$('mobile').value='';$('country').value='60';$('role').value=b.dataset.role;$('role').onchange();$('accessHome').hidden=true;$('accessForm').hidden=false;syncAccess();$('accessTitle').focus();};
 $('accessBack').onclick=()=>{if(!busy)homeAccess();};
+function syncMedical(){const selected=document.querySelector('[name="trialHealthAnswer"]:checked');const yes=selected?.value==='Yes';$('trialHealth').value=selected?.value||'';$('trialHealthWrap').hidden=!yes;$('trialHealthDetails').required=yes;if(!yes)$('trialHealthDetails').value='';}
+for(const radio of document.querySelectorAll('[name="trialHealthAnswer"]'))radio.addEventListener('change',syncMedical);
+syncMedical();
 const originalReset=reset;reset=function(){originalReset();homeAccess();$('trialName').value='';$('trialHealth').value='';$('trialHealthDetails').value='';$('trialHealthWrap').hidden=true;for(const n of document.querySelectorAll('[name="trialGoal"],[name="trialChallengeAnswer"],[name="trialHealthAnswer"],#trialConsent'))n.checked=false;for(const id of ['trialExperience','trialFrequency','trialInterest','trialInvest','trialImportance'])$(id).selectedIndex=0;};
 if(token)task(async()=>{await enter();})();
 </script></body></html>
