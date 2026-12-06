@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://anytimefitness-aimi.com/sitemap.xml
