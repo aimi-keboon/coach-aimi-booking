@@ -176,7 +176,7 @@ $('loginBtn').onclick=()=>{if($('role').value!=='trial')return paidLogin();retur
  if(previewPhone===p&&selectedTrialStart!==null){
   const profile=getTrialProfile();
   const r=await api('trialConfirmNew',{phone:p,profile,start:selectedTrialStart,requestId:trialRequestId});
-  if(r.confirmed){const t=selectedTrialStart;reset();$('mobile').value='';$('freeSuccessTime').textContent=full(t)+' – '+fmt(t+3600000)+' (Malaysia time)';fillCalendarOptions('freeCalendarOptions',t,true);$('freeSuccess').showModal();return;}
+  if(r.confirmed){const t=selectedTrialStart;showFreeBookingConfirmation(t,false);return;}
   if(r.state==='slotUnavailable'){selectedTrialStart=null;trialRequestId='';await showTrialPreview();$('inlineTrialForm').hidden=true;notice('This session is no longer available. Please choose another time. Your answers have been retained.');$('monthGrid').scrollIntoView({behavior:'smooth',block:'center'});return;}
   throw Error('Booking not confirmed. Please try again.');
  }
@@ -185,7 +185,12 @@ $('loginBtn').onclick=()=>{if($('role').value!=='trial')return paidLogin();retur
   if(result.state==='new'){checkedTrialPhone=p;if(legacy){$('trialRegistration').hidden=false;$('loginBtn').textContent='Continue to calendar';$('trialName').focus();return;}previewPhone=p;month=today().slice(0,7);await showTrialPreview();return;}
   if(result.state==='returning'){await enterTrial(result);notice('Welcome back! Choose an available time for your complimentary session.');return;}
   if(result.state==='converted'){notice('Please use Existing PT client to book your paid training sessions.');return;}
-  if(result.state==='unavailable'){notice('A complimentary session is already booked or has been used. Please contact Coach Aimi for assistance.');return;}
+  if(result.state==='booked'){
+ const start=Number(result.start);
+ if(!Number.isFinite(start)||start<=Date.now()){notice('Your complimentary session has already been booked. Please contact Coach Aimi for assistance.');return;}
+ showFreeBookingConfirmation(start,true);return;
+ }
+ if(result.state==='unavailable'){notice('A complimentary session is already booked or has been used. Please contact Coach Aimi for assistance.');return;}
   throw Error('Unable to check complimentary PT eligibility.');
  }
  let r=await api('trialRegister',{phone:p,profile:getTrialProfile()});await enterTrial(r);
@@ -234,7 +239,7 @@ const originalReset=reset;reset=function(){$('logout').textContent='Log out';ori
 async function finishFreeBooking(t){
  $('freeSuccessTime').textContent=full(t)+' – '+fmt(t+3600000)+' (Malaysia time)';
  try{await api('logout');}catch(e){console.warn('Unable to revoke temporary member session:',e.message);}
- reset();$('mobile').value='';$('trialName').value='';fillCalendarOptions('freeCalendarOptions',t,true);$('freeSuccess').showModal();
+ showFreeBookingConfirmation(t,false);
 }
 $('freeSuccessDone').onclick=()=>{if(!busy)$('freeSuccess').close();};
 $('freeSuccess').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
@@ -342,6 +347,14 @@ function calendarExport(start,end,free,collapsed=false){
  for(const [label,href] of [['Google Calendar',google],['Microsoft Outlook',outlook]]){const a=el('a',label);a.href=href;a.target='_blank';a.rel='noopener noreferrer';links.append(a);}
  const apple=el('button','Apple Calendar / Download .ics','secondary');apple.type='button';apple.onclick=()=>calendarDownload(event);links.append(apple);
  root.append(links,el('p','Save the event in your calendar app. Reminders depend on your calendar settings. If your PT booking changes, update or remove the saved event manually.','small'));return root;
+}
+function showFreeBookingConfirmation(start,existing=false){
+ reset();$('mobile').value='';$('trialName').value='';
+ $('freeSuccessTitle').textContent=existing?'Your complimentary PT session is already booked!':'Your complimentary PT session is booked!';
+ $('freeSuccessText').textContent=existing?'Here are your confirmed session details. You can add your appointment to your personal calendar.':'Thank you for booking. Coach Aimi will contact you soon with your session details.';
+ $('freeSuccessTime').textContent=full(start)+' – '+fmt(start+3600000)+' (Malaysia time)';
+ fillCalendarOptions('freeCalendarOptions',start,true);
+ if(!$('freeSuccess').open)$('freeSuccess').showModal();
 }
 function fillCalendarOptions(id,start,free){
  const options=calendarExport(start,start+3600000,free),prompt=el('div',null,'bookingCalendarPrompt'),links=options.querySelector('.calendarExportLinks'),note=options.querySelector('p');
